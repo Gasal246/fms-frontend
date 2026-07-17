@@ -1,0 +1,15 @@
+import { useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Building2, CheckCircle2 } from 'lucide-react';
+import { useCompleteCompanySetupMutation, useValidateCompanySetupQuery } from '../../../features/companyContext/companyContextApi';
+
+export default function CompanyAccountSetup() {
+  const [params] = useSearchParams();
+  const token = params.get('token') || '';
+  const { data, error, isLoading } = useValidateCompanySetupQuery(token, { skip: !token });
+  const [complete, result] = useCompleteCompanySetupMutation();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const submit = async (event) => { event.preventDefault(); if (password !== confirm || password.length < 8) return; await complete({ token, password }); };
+  return <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-gray-900"><div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-7 shadow-xl dark:border-gray-700 dark:bg-gray-800"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-600 text-white"><Building2 /></div>{isLoading ? <p className="mt-6 text-sm text-gray-400">Validating setup link…</p> : error ? <div className="mt-6"><h1 className="text-xl font-bold text-gray-900 dark:text-white">Setup link unavailable</h1><p className="mt-2 text-sm text-rose-500">{error.data?.message || 'This link is invalid or expired.'}</p></div> : result.isSuccess ? <div className="mt-6"><CheckCircle2 className="text-emerald-500" size={34} /><h1 className="mt-3 text-xl font-bold text-gray-900 dark:text-white">Account ready</h1><p className="mt-2 text-sm text-gray-500">Your global Company Account is active.</p><Link to="/login" className="mt-5 inline-flex rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white">Sign in</Link></div> : <><h1 className="mt-6 text-xl font-bold text-gray-900 dark:text-white">Set up {data?.company?.company_name || 'Company Portal'}</h1><p className="mt-2 text-sm text-gray-500">Create one password for all of your Client Admin memberships.</p><form onSubmit={submit} className="mt-6 space-y-4"><input type="password" minLength="8" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900" /><input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm password" className="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900" />{confirm && password !== confirm && <p className="text-xs text-rose-500">Passwords do not match.</p>}<button disabled={result.isLoading || password.length < 8 || password !== confirm} className="w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">Activate account</button>{result.error && <p className="text-xs text-rose-500">{result.error.data?.message || 'Setup failed.'}</p>}</form></>}</div></div>;
+}

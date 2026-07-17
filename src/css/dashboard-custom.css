@@ -1,0 +1,252 @@
+/* ═══════════════════════════════════════════════════
+   Dashboard – Glassmorphic Design System
+   Matches project violet theme. No background image.
+   ═══════════════════════════════════════════════════ */
+
+/* ── Glass Card Base ─────────────────────────────── */
+.db-glass-card {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 1.25rem;
+    box-shadow: 0 2px 16px 0 rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.dark .db-glass-card {
+    background: rgba(30, 37, 50, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 2px 24px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ── Dashboard Grid ───────────────────────────────── */
+/*
+  Desktop layout (>= 1280px): 4 equal columns
+  Row 1: [mini-cards 2col] [donut 1col] [activity 1col]
+  Row 2: [site-table 3col] [... continues from row-span items]
+  Row 3: [portfolio chart full-width]
+*/
+.db-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(180px, auto);
+    gap: 1.5rem;
+}
+
+/* ── Column Spans ─────────────────────────────────── */
+.db-col-1 {
+    grid-column: span 1;
+}
+
+.db-col-2 {
+    grid-column: span 2;
+}
+
+.db-col-3 {
+    grid-column: span 3;
+}
+
+.db-col-full {
+    grid-column: 1 / -1;
+}
+
+/* ── Row Spans ────────────────────────────────────── */
+.db-row-1 {
+    grid-row: span 1;
+}
+
+.db-row-2 {
+    grid-row: span 2;
+}
+
+/* ── Tablet: 2-column layout (641px – 1279px) ─────── */
+@media (min-width: 641px) and (max-width: 1279px) {
+    .db-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+    }
+
+    /* Mini metric 2×2 block → stays 2 cols (full width at tablet) */
+    .db-col-2 {
+        grid-column: span 2;
+    }
+
+    /* Donut & Activity each take 1 col (half of 2-col grid) */
+    .db-col-1 {
+        grid-column: span 1;
+    }
+
+    /* Site performance table → full width at tablet */
+    .db-col-3 {
+        grid-column: span 2;
+    }
+
+    /* Row spans: keep 2 for the side panels at tablet */
+    .db-row-2 {
+        grid-row: span 2;
+    }
+}
+
+/* ── Mobile: 1-column layout (<= 640px) ─────────── */
+@media (max-width: 640px) {
+    .db-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .db-col-1,
+    .db-col-2,
+    .db-col-3,
+    .db-col-full {
+        grid-column: span 1 !important;
+    }
+
+    /* Remove row spans on mobile so everything stacks naturally */
+    .db-row-2 {
+        grid-row: span 1 !important;
+    }
+}
+
+/* ── No Scrollbar ─────────────────────────────────── */
+.no-scrollbar {
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   Legacy Neumorphic utilities (kept for compatibility)
+   ═══════════════════════════════════════════════════ */
+.neumorphic-card {
+    background: var(--color-gray-50);
+    border-radius: 1.25rem;
+    box-shadow: 8px 8px 20px #d1d9e6, -8px -8px 20px #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.neumorphic-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 12px 12px 28px #cbd5e0, -12px -12px 28px #ffffff;
+}
+
+.dark .neumorphic-card {
+    background: linear-gradient(145deg, #232d3b, #1e2532);
+    box-shadow: 8px 8px 18px #0c1117, -8px -8px 18px #2d384a;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.dark .neumorphic-card:hover {
+    box-shadow: 14px 14px 28px #080b0f, -14px -14px 28px #36445a;
+}
+
+.neumorphic-flat {
+    background: var(--color-gray-50);
+    box-shadow: 8px 8px 16px #d1d5db, -8px -8px 16px #ffffff;
+    border-radius: 1.25rem;
+}
+
+.dark .neumorphic-flat {
+    background: var(--color-gray-800);
+    box-shadow: 8px 8px 16px #121922, -8px -8px 16px #2c394c;
+    border-radius: 1.25rem;
+}
+
+.neumorphic-inset {
+    background: var(--color-gray-50);
+    box-shadow: inset 6px 6px 12px #d1d5db, inset -6px -6px 12px #ffffff;
+    border-radius: 1.25rem;
+}
+
+.dark .neumorphic-inset {
+    background: var(--color-gray-800);
+    box-shadow: inset 6px 6px 12px #121922, inset -6px -6px 12px #2c394c;
+    border-radius: 1.25rem;
+}
+
+.glass-accent {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .glass-accent {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ── Legacy Bento (kept for compatibility) ─────────── */
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(160px, auto);
+    gap: 1.25rem;
+}
+
+@media (max-width: 1024px) {
+    .bento-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .bento-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .bento-item-1x1,
+    .bento-item-1x2,
+    .bento-item-2x1,
+    .bento-item-2x2,
+    .bento-item-3x2 {
+        grid-column: span 1 !important;
+        grid-row: auto !important;
+    }
+}
+
+.bento-item-1x1 {
+    grid-column: span 1;
+    grid-row: span 1;
+}
+
+.bento-item-2x1 {
+    grid-column: span 2;
+    grid-row: span 1;
+}
+
+.bento-item-1x2 {
+    grid-column: span 1;
+    grid-row: span 2;
+}
+
+.bento-item-2x2 {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+
+.bento-item-3x2 {
+    grid-column: span 3;
+    grid-row: span 2;
+}
+
+.bento-item-full {
+    grid-column: 1 / -1;
+}
+
+/* ── Responsive Chart Container ──────────────────── */
+.chart-container-responsive {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+}
+
+@media (min-width: 1536px) {
+    .chart-container-responsive {
+        min-height: 320px;
+    }
+}
