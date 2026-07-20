@@ -61,11 +61,15 @@ function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
 
   // specific check for access
   const hasAccess = (item) => {
-    if (activeRole?.role_slug === ROLES.ROLE_CLIENT_ADMIN) return true;
+    if (activeRole?.role_slug === ROLES.ROLE_KITCHEN_MANAGER) {
+      return item.allowedRoles?.includes(ROLES.ROLE_KITCHEN_MANAGER) || false;
+    }
 
     if (item.allowedRoles && !item.allowedRoles.includes(activeRole?.role_slug)) {
       return false;
     }
+
+    if (activeRole?.role_slug === ROLES.ROLE_CLIENT_ADMIN) return true;
 
     if (activeRole?.role_slug === 'ROLE_COMPANY') {
       if (item.companyPath) return true;

@@ -19,6 +19,7 @@ import {
   validateRecord,
 } from './cateringData.js';
 import cateringReducer, { bulkAllocateCompanyCatering, bulkAssignStaffToWorkSite } from './cateringSlice.js';
+import { buildChefSheet, dispatchedForLine, DISPATCH_ACTIONS, ORDER_ACTIONS, outstandingForLine, resolveKitchenSelection } from './kitchenPortalData.js';
 
 const fixedNow = new Date('2026-07-11T08:00:00+04:00');
 
@@ -160,4 +161,33 @@ test('escapes CSV values and arrays safely', () => {
 test('parses quoted staff CSV rows for employee and email matching', () => {
   const rows = parseStaffCSV('employee_id,email,name\r\nAR-2041,m.imran@aramco.demo,"Imran, Muhammad"\r\n');
   assert.deepEqual(rows, [{ employee_id: 'AR-2041', email: 'm.imran@aramco.demo', name: 'Imran, Muhammad' }]);
+});
+
+test('recovers a removed kitchen selection and keeps a valid selection', () => {
+  const kitchens = [{ id: 'k1' }, { id: 'k2' }];
+  assert.equal(resolveKitchenSelection('k2', kitchens), 'k2');
+  assert.equal(resolveKitchenSelection('removed', kitchens), 'k1');
+  assert.equal(resolveKitchenSelection('removed', []), '');
+});
+
+test('exposes only the permitted Kitchen Manager workflow actions', () => {
+  assert.deepEqual(Object.keys(ORDER_ACTIONS), ['Sent', 'Accepted', 'Preparing']);
+  assert.equal(ORDER_ACTIONS.Ready, undefined);
+  assert.deepEqual(Object.keys(DISPATCH_ACTIONS), ['Generated', 'Ready']);
+});
+
+test('calculates partial dispatch quantities without exceeding a line', () => {
+  const dispatches = [{ id: 'd1', orderId: 'o1', lineId: 'l1', dispatchedQuantity: 4 }, { id: 'd2', orderId: 'o1', lineId: 'l1', delivered: 3 }];
+  assert.equal(dispatchedForLine(dispatches, 'o1', 'l1'), 7);
+  assert.equal(outstandingForLine({ id: 'l1', quantity: 10 }, dispatches, 'o1'), 3);
+  assert.equal(outstandingForLine({ id: 'l1', quantity: 10 }, dispatches, 'o1', 'd2'), 6);
+});
+
+test('groups chef preparation by schedule/category and preserves destinations', () => {
+  const sheet = buildChefSheet([
+    { id: 'o1', date: '2026-07-20', scheduleId: 'breakfast', categoryId: 'veg', quantity: 12, lines: [{ destinationType: 'Camp', destinationId: 'c1', quantity: 12 }] },
+    { id: 'o2', date: '2026-07-20', scheduleId: 'breakfast', categoryId: 'veg', quantity: 8, lines: [{ destinationType: 'Work Site', destinationId: 'w1', quantity: 8 }] },
+  ], '2026-07-20');
+  assert.deepEqual(sheet.totals, [{ scheduleId: 'breakfast', categoryId: 'veg', count: 20 }]);
+  assert.equal(sheet.destinations.length, 2);
 });

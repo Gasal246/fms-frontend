@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { ArrowLeft, Building2, ChefHat, Clock3, MapPin, MonitorSmartphone, Plus, Power, Radio, Server, Store, Tablet, UserCog, Users } from 'lucide-react';
 import { patchCateringRecord, upsertCateringRecord } from '../../../features/catering/cateringSlice';
+import { useCreateKitchenManagerMutation, useUpdateKitchenManagerMutation } from '../../../features/catering/cateringApi';
 import { makeId } from '../../../features/catering/cateringData';
 import { useToast } from '../../../context/ToastContext';
 import { Field, inputClass, MetricCard, Modal, MultiSelect, PageHeader, panelClass, primaryButton, RecordsPage, secondaryButton, Select, StatusBadge, Table } from './components/CateringUI';
@@ -16,7 +17,7 @@ export function KitchensPage() {
     { key: 'name', label: 'Kitchen', render: (row) => <div><Link className="font-bold text-gray-900 hover:text-violet-600 dark:text-white" to={`/client/apm/catering/kitchens/${row.id}`}>{row.name}</Link><p className="text-[11px] text-gray-400">{row.code}</p></div> },
     { key: 'campIds', label: 'Assigned Camps', exportValue: (r) => labels(r.campIds, state.masters.camps), render: (r) => labels(r.campIds, state.masters.camps) },
     { key: 'scheduleIds', label: 'Schedules', exportValue: (r) => labels(r.scheduleIds, state.schedules), render: (r) => labels(r.scheduleIds, state.schedules) },
-    { key: 'managers', label: 'Managers', exportValue: (r) => state.kitchenManagers.filter((m) => m.kitchenId === r.id).length, render: (r) => state.kitchenManagers.filter((m) => m.kitchenId === r.id).length },
+    { key: 'managers', label: 'Managers', exportValue: (r) => state.kitchenManagers.filter((m) => m.kitchenIds?.includes(r.id)).length, render: (r) => state.kitchenManagers.filter((m) => m.kitchenIds?.includes(r.id)).length },
     { key: 'orders', label: 'Today / Tomorrow', exportValue: (r) => state.kitchenOrders.filter((o) => o.kitchenId === r.id).length, render: (r) => `${state.kitchenOrders.filter((o) => o.kitchenId === r.id).length} orders` },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> },
   ];
@@ -50,6 +51,67 @@ export function KitchenDetailsPage() {
     <div className="mt-5 grid gap-5 xl:grid-cols-2"><div className={`${panelClass} p-5`}><h2 className="font-bold text-gray-900 dark:text-white">Service coverage</h2><div className="mt-4 space-y-4 text-sm"><div><p className="text-xs font-bold text-gray-400">CAMPS</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.campIds, state.masters.camps)}</p></div><div><p className="text-xs font-bold text-gray-400">WORK SITES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.workSiteIds, state.workSites)}</p></div><div><p className="text-xs font-bold text-gray-400">SCHEDULES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.scheduleIds, state.schedules)}</p></div><div><p className="text-xs font-bold text-gray-400">CATEGORIES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.categoryIds, state.categories)}</p></div></div></div><div className={`${panelClass} p-5`}><div className="flex items-center justify-between"><h2 className="font-bold text-gray-900 dark:text-white">Kitchen managers</h2><StatusBadge value={`${managers.length} assigned`} /></div><div className="mt-3 divide-y divide-gray-100 dark:divide-gray-700">{managers.map((item) => <div key={item.id} className="flex items-center justify-between py-3"><div><p className="text-sm font-bold text-gray-800 dark:text-gray-100">{item.name}</p><p className="text-[11px] text-gray-400">{item.email} · {item.phone}</p></div><button onClick={() => dispatch(patchCateringRecord({ entity: 'kitchenManagers', id: item.id, changes: { status: item.status === 'Active' ? 'Blocked' : 'Active' } }))}><StatusBadge value={item.status} /></button></div>)}</div></div></div>
     <div className="mt-5 grid gap-5 xl:grid-cols-2"><div><h2 className="mb-3 font-bold text-gray-900 dark:text-white">Order history</h2><Table rows={orders} columns={[{ key: 'code', label: 'Order' }, { key: 'date', label: 'Date' }, { key: 'quantity', label: 'Quantity' }, { key: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> }]} /></div><div><h2 className="mb-3 font-bold text-gray-900 dark:text-white">Dispatch history</h2><Table rows={dispatches} columns={[{ key: 'code', label: 'Dispatch' }, { key: 'expected', label: 'Expected' }, { key: 'accepted', label: 'Accepted' }, { key: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> }]} /></div></div>
     <Modal open={managerOpen} title="Add kitchen manager" onClose={() => setManagerOpen(false)} footer={<><button onClick={() => setManagerOpen(false)} className={secondaryButton}>Cancel</button><button onClick={saveManager} className={primaryButton}>Add manager</button></>}><div className="grid gap-4 sm:grid-cols-2"><Field label="Manager name" required><input className={inputClass} value={manager.name} onChange={(e) => setManager({ ...manager, name: e.target.value })} /></Field><Field label="Email" required><input type="email" className={inputClass} value={manager.email} onChange={(e) => setManager({ ...manager, email: e.target.value })} /></Field><Field label="Phone" required><input className={inputClass} value={manager.phone} onChange={(e) => setManager({ ...manager, phone: e.target.value })} /></Field><Field label="Status"><Select options={statuses('Active', 'Blocked')} value={manager.status} onChange={(status) => setManager({ ...manager, status })} /></Field></div></Modal>
+  </>;
+}
+
+export function KitchenDetailsPageV2() {
+  const { kitchenId } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const toast = useToast();
+  const state = useSelector((root) => root.catering);
+  const kitchen = state.kitchens.find((row) => row.id === kitchenId);
+  const managers = state.kitchenManagers.filter((row) => row.kitchenIds?.includes(kitchenId));
+  const orders = state.kitchenOrders.filter((row) => row.kitchenId === kitchenId);
+  const dispatches = state.dispatches.filter((row) => row.kitchenId === kitchenId);
+  const [mode, setMode] = useState('');
+  const [manager, setManager] = useState({ name: '', email: '', phone: '', password: '', status: 'Active' });
+  const [existingId, setExistingId] = useState('');
+  const [createManager, createState] = useCreateKitchenManagerMutation();
+  const [updateManager, updateState] = useUpdateKitchenManagerMutation();
+  const errorText = (error) => error?.data?.message || error?.message || 'Kitchen Manager action failed';
+
+  if (!kitchen) return <div className={`${panelClass} p-12 text-center`}><h1 className="text-xl font-bold text-gray-900 dark:text-white">Kitchen not found</h1><button onClick={() => navigate('/client/apm/catering/kitchens')} className={`${secondaryButton} mt-4`}>Back to kitchens</button></div>;
+
+  const create = async () => {
+    if (!manager.name.trim() || !manager.email.trim() || !manager.phone.trim() || manager.password.length < 8) return toast.error('Name, email, phone, and an 8-character password are required');
+    try {
+      await createManager({ ...manager, kitchenIds: [kitchenId] }).unwrap();
+      setMode(''); setManager({ name: '', email: '', phone: '', password: '', status: 'Active' }); toast.success('Kitchen Manager created and assigned');
+    } catch (error) { toast.error(errorText(error)); }
+  };
+  const assign = async () => {
+    const selected = state.kitchenManagers.find((row) => row.id === existingId);
+    if (!selected) return toast.error('Select a Kitchen Manager');
+    try {
+      await updateManager({ ...selected, id: selected.id, kitchenIds: [...new Set([...(selected.kitchenIds || []), kitchenId])], version: selected.version }).unwrap();
+      setMode(''); setExistingId(''); toast.success('Kitchen Manager assigned');
+    } catch (error) { toast.error(errorText(error)); }
+  };
+  const update = async (item, changes) => {
+    try { await updateManager({ ...item, ...changes, id: item.id, version: item.version }).unwrap(); toast.success('Kitchen Manager updated'); }
+    catch (error) { toast.error(errorText(error)); }
+  };
+  const removeAssignment = (item) => {
+    if ((item.kitchenIds || []).length <= 1) return toast.error('Assign another kitchen or remove the account from the Kitchen Managers page');
+    return update(item, { kitchenIds: item.kitchenIds.filter((id) => id !== kitchenId) });
+  };
+
+  return <>
+    <button onClick={() => navigate('/client/apm/catering/kitchens')} className="mb-4 inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-violet-600 print:hidden"><ArrowLeft size={14} /> Back to kitchens</button>
+    <PageHeader title={kitchen.name} description={`${kitchen.code} · ${kitchen.address}`} icon={ChefHat} actions={<>
+      <button onClick={() => setMode('create')} className={primaryButton}><Plus size={16} /> Create manager</button>
+      <button onClick={() => setMode('assign')} className={secondaryButton}><Users size={16} /> Assign existing</button>
+      <button onClick={() => dispatch(patchCateringRecord({ entity: 'kitchens', id: kitchen.id, changes: { status: kitchen.status === 'Active' ? 'Inactive' : 'Active' }, message: `Kitchen ${kitchen.status === 'Active' ? 'disabled' : 'enabled'}` }))} className={secondaryButton}><Power size={16} /> {kitchen.status === 'Active' ? 'Disable' : 'Enable'}</button>
+    </>} />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><MetricCard label="Assigned camps" value={kitchen.campIds.length} icon={Building2} tone="emerald" /><MetricCard label="Working sites" value={kitchen.workSiteIds.length} icon={MapPin} tone="sky" /><MetricCard label="Kitchen managers" value={managers.length} icon={UserCog} /><MetricCard label="Open orders" value={orders.filter((row) => row.status !== 'Completed').length} icon={Clock3} tone="amber" /></div>
+    <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <div className={`${panelClass} p-5`}><h2 className="font-bold text-gray-900 dark:text-white">Service coverage</h2><div className="mt-4 space-y-4 text-sm"><div><p className="text-xs font-bold text-gray-400">CAMPS</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.campIds, state.masters.camps)}</p></div><div><p className="text-xs font-bold text-gray-400">WORK SITES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.workSiteIds, state.workSites)}</p></div><div><p className="text-xs font-bold text-gray-400">SCHEDULES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.scheduleIds, state.schedules)}</p></div><div><p className="text-xs font-bold text-gray-400">CATEGORIES</p><p className="mt-1 text-gray-700 dark:text-gray-200">{labels(kitchen.categoryIds, state.categories)}</p></div></div></div>
+      <div className={`${panelClass} p-5`}><div className="flex items-center justify-between"><h2 className="font-bold text-gray-900 dark:text-white">Kitchen managers</h2><StatusBadge value={`${managers.length} assigned`} /></div><div className="mt-3 divide-y divide-gray-100 dark:divide-gray-700">{managers.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold text-gray-800 dark:text-gray-100">{item.name}</p><p className="text-[11px] text-gray-400">{item.email} · {item.phone}</p></div><div className="flex items-center gap-2"><button onClick={() => update(item, { status: item.status === 'Active' ? 'Blocked' : 'Active' })}><StatusBadge value={item.status} /></button><button onClick={() => removeAssignment(item)} className="text-xs font-bold text-rose-600">Remove</button></div></div>)}</div></div>
+    </div>
+    <div className="mt-5 grid gap-5 xl:grid-cols-2"><div><h2 className="mb-3 font-bold text-gray-900 dark:text-white">Order history</h2><Table rows={orders} columns={[{ key: 'code', label: 'Order' }, { key: 'date', label: 'Date' }, { key: 'quantity', label: 'Quantity' }, { key: 'status', label: 'Status', render: (row) => <StatusBadge value={row.status} /> }]} /></div><div><h2 className="mb-3 font-bold text-gray-900 dark:text-white">Dispatch history</h2><Table rows={dispatches} columns={[{ key: 'code', label: 'Dispatch' }, { key: 'expected', label: 'Expected' }, { key: 'accepted', label: 'Accepted' }, { key: 'status', label: 'Status', render: (row) => <StatusBadge value={row.status} /> }]} /></div></div>
+    <Modal open={mode === 'create'} title="Create Kitchen Manager" onClose={() => setMode('')} footer={<><button onClick={() => setMode('')} className={secondaryButton}>Cancel</button><button disabled={createState.isLoading} onClick={create} className={primaryButton}>Create and Assign</button></>}><div className="grid gap-4 sm:grid-cols-2"><Field label="Manager name" required><input className={inputClass} value={manager.name} onChange={(event) => setManager({ ...manager, name: event.target.value })} /></Field><Field label="Email" required><input type="email" className={inputClass} value={manager.email} onChange={(event) => setManager({ ...manager, email: event.target.value })} /></Field><Field label="Phone" required><input className={inputClass} value={manager.phone} onChange={(event) => setManager({ ...manager, phone: event.target.value })} /></Field><Field label="Password" required><input type="password" minLength="8" className={inputClass} value={manager.password} onChange={(event) => setManager({ ...manager, password: event.target.value })} /></Field><Field label="Status"><Select options={statuses('Active', 'Blocked')} value={manager.status} onChange={(status) => setManager({ ...manager, status })} /></Field></div></Modal>
+    <Modal open={mode === 'assign'} title="Assign Existing Kitchen Manager" onClose={() => setMode('')} footer={<><button onClick={() => setMode('')} className={secondaryButton}>Cancel</button><button disabled={updateState.isLoading} onClick={assign} className={primaryButton}>Assign Manager</button></>}><Field label="Kitchen Manager" required><Select options={state.kitchenManagers.filter((item) => !item.kitchenIds?.includes(kitchenId))} value={existingId} onChange={setExistingId} placeholder="Select manager" /></Field></Modal>
   </>;
 }
 

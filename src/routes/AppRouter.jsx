@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import { ROLES } from "../utils/constants";
 
-const Dashboard = lazy(() => import("../pages/Dashboard"));
+const RoleHome = lazy(() => import('./RoleHome'));
 const Signup = lazy(() => import('../pages/CustomPages/Signup'))
 const Login01 = lazy(() => import('../pages/CustomPages/LoginSteps/Login01'))
 const Login03 = lazy(() => import('../pages/CustomPages/LoginSteps/Login03'))
@@ -54,7 +54,8 @@ const CateringLayout = lazy(() => import('../pages/apm/catering/CateringLayout')
 const CateringDashboard = lazy(() => import('../pages/apm/catering/DashboardAndSetup'))
 const CateringSetup = lazy(() => import('../pages/apm/catering/DashboardAndSetup').then(m => ({ default: m.CateringSetup })))
 const KitchensPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.KitchensPage })))
-const KitchenDetailsPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.KitchenDetailsPage })))
+const KitchenDetailsPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.KitchenDetailsPageV2 })))
+const KitchenManagersPage = lazy(() => import('../pages/apm/catering/KitchenManagersPage'))
 const DiningAreasPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.DiningAreasPage })))
 const CountersPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.CountersPage })))
 const MachinesPage = lazy(() => import('../pages/apm/catering/SetupManagement').then(m => ({ default: m.MachinesPage })))
@@ -80,7 +81,16 @@ const CompanyWorkSiteStaff = lazy(() => import('../pages/CompanyPortal/apm/Compa
 const CompanyCateringAllocation = lazy(() => import('../pages/CompanyPortal/apm/CompanyCateringAllocation'))
 const CompanyCateringReports = lazy(() => import('../pages/CompanyPortal/apm/CompanyCateringReports'))
 
+// Kitchen Manager Portal
+const KitchenManagerLayout = lazy(() => import('../pages/KitchenPortal/KitchenManagerLayout'))
+const KitchenDashboard = lazy(() => import('../pages/KitchenPortal/KitchenDashboard'))
+const KitchenOrders = lazy(() => import('../pages/KitchenPortal/KitchenOrders'))
+const KitchenPreparationSheet = lazy(() => import('../pages/KitchenPortal/KitchenPreparationSheet'))
+const KitchenDispatches = lazy(() => import('../pages/KitchenPortal/KitchenDispatches'))
+const KitchenReports = lazy(() => import('../pages/KitchenPortal/KitchenReports'))
+
 import ProtectedRoute from "./ProtectedRoute";
+import KitchenRoleBoundary from './KitchenRoleBoundary';
 import PageNotFound from "../pages/Pagenotfound";
 
 const Unauthorized = lazy(() => import('../pages/Unauthorized'));
@@ -90,6 +100,7 @@ function AppRouter() {
   return (
     <Routes>
       <Route element={<ProtectedRoute />}>
+        <Route element={<KitchenRoleBoundary />}>
         <Route element={<MainLayout />}>
           {/* Sites & Country States - Restricted to Client Admin only */}
           <Route element={<ProtectedRoute allowedRoles={[ROLES.ROLE_CLIENT_ADMIN]} />}>
@@ -105,7 +116,7 @@ function AppRouter() {
           </Route>
 
           {/* Dashboard - General access for authenticated users */}
-          <Route exact path="/" element={<Dashboard />} />
+          <Route exact path="/" element={<RoleHome />} />
 
           {/* Tenants */}
           <Route element={<ProtectedRoute requiredPermission="view_tenant" />}>
@@ -171,6 +182,7 @@ function AppRouter() {
               <Route path="setup" element={<CateringSetup />} />
               <Route path="kitchens" element={<KitchensPage />} />
               <Route path="kitchens/:kitchenId" element={<KitchenDetailsPage />} />
+              <Route path="kitchen-managers" element={<KitchenManagersPage />} />
               <Route path="dining-areas" element={<DiningAreasPage />} />
               <Route path="counters" element={<CountersPage />} />
               <Route path="machines" element={<MachinesPage />} />
@@ -198,6 +210,20 @@ function AppRouter() {
               <Route path="reports" element={<CompanyCateringReports />} />
             </Route>
           </Route>
+
+          {/* APM Catering — Kitchen Manager scoped workspace */}
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.ROLE_KITCHEN_MANAGER]} />}>
+            <Route path="/kitchen" element={<KitchenManagerLayout />}>
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<KitchenDashboard />} />
+              <Route path="orders" element={<KitchenOrders />} />
+              <Route path="preparation-sheet" element={<KitchenPreparationSheet />} />
+              <Route path="dispatches" element={<KitchenDispatches />} />
+              <Route path="reports" element={<KitchenReports />} />
+            </Route>
+            <Route path="/kitchen/profile" element={<UserProfile />} />
+          </Route>
+        </Route>
         </Route>
       </Route>
 

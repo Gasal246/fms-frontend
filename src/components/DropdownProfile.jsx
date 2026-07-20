@@ -103,7 +103,7 @@ function DropdownProfile({
             onBlur={() => setDropdownOpen(false)}
           >
             <Link
-              to="/client/profile"
+              to={selectedRole?.role_slug === 'ROLE_KITCHEN_MANAGER' ? '/kitchen/profile' : '/client/profile'}
               onClick={() => setDropdownOpen(false)}
               className="block pt-0.5 pb-2 px-3 mb-1 border-b border-gray-200 dark:border-gray-700/60 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors duration-150 cursor-pointer"
             >
