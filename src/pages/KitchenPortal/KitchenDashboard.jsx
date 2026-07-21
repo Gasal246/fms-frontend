@@ -5,7 +5,7 @@ import { MetricCard, PageHeader, panelClass, StatusBadge } from '../apm/catering
 import { useKitchenWorkspace } from './KitchenManagerLayout';
 
 export default function KitchenDashboard() {
-  const { selectedKitchenId, selectedKitchen, workspace } = useKitchenWorkspace();
+  const { kitchens, selectedKitchenId, selectedKitchen, setSelectedKitchenId, workspace } = useKitchenWorkspace();
   const { data = {}, isFetching, error } = useGetKitchenDashboardQuery(selectedKitchenId, { skip: !selectedKitchenId });
   const metrics = [
     ['Tomorrow orders', data.tomorrowOrderCount || 0, ClipboardList, 'violet', 'Confirmed order groups'],
@@ -23,7 +23,18 @@ export default function KitchenDashboard() {
   </div>;
 
   return <>
-    <PageHeader title={`${selectedKitchen?.name || 'Kitchen'} Dashboard`} description="Live preparation, dispatch, shortage, and receiving visibility for your selected kitchen." icon={Layers3} eyebrow="Kitchen Manager" />
+    <PageHeader
+      title={`${selectedKitchen?.name || 'Kitchen'} Dashboard`}
+      description="Live preparation, dispatch, shortage, and receiving visibility for your selected kitchen."
+      icon={Layers3}
+      eyebrow="Kitchen Manager"
+      actions={kitchens.length > 0 && <label className="flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300">
+        <span>Kitchen</span>
+        <select aria-label="Active kitchen" value={selectedKitchenId} onChange={(event) => setSelectedKitchenId(event.target.value)} className="max-w-64 rounded-xl border-gray-200 bg-white text-sm font-semibold text-gray-700 focus:border-violet-400 focus:ring-violet-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+          {kitchens.map((kitchen) => <option key={kitchen.id} value={kitchen.id}>{kitchen.name}</option>)}
+        </select>
+      </label>}
+    />
     {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error?.data?.message || 'Dashboard metrics could not be loaded.'}</div>}
     <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7 ${isFetching ? 'opacity-60' : ''}`}>{metrics.map(([label, value, icon, tone, detail]) => <MetricCard key={label} label={label} value={Number(value).toLocaleString()} icon={icon} tone={tone} detail={detail} />)}</div>
     <div className="mt-5 grid gap-5 lg:grid-cols-2">
